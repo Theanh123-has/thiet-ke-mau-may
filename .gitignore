@@ -1,0 +1,35 @@
+/.tools/
+/target/
+
+# Local analysis, external programs and installation files
+/investigation/
+/FEATURE_REVIEW.md
+/MECHANICS.md
+/mechanics.json
+/VALIDATION.md
+/.studio-tools/
+/.cargo/credentials*
+/.cargo/registry/
+/.cargo/git/
+/.env
+/.env.*
+*.pem
+*.key
+*.pfx
+*.exe
+*.dll
+*.zip
+*.log
+
+# Patterns, machine data and production files stay on the workstation
+*.psdesign
+*.dxf
+*.emb
+*.sew
+*.dst
+*.dsb
+*.dsz
+*.prm
+*.rom
+*.bin
+*.csv

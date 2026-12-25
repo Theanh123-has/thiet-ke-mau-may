@@ -1,0 +1,5 @@
+# Use the same LLVM linker for debug builds, tests and release binaries.
+# The minimal GNU toolchain's ld can produce a binary that fails at startup
+# when the import libraries were built by LLVM's dlltool.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "linker=rust-lld", "-C", "linker-flavor=ld.lld"]
