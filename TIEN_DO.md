@@ -1,6 +1,6 @@
 # Thiết kế mẫu may · Sổ tiến độ chung
 
-**Ngày 25/12/2026 · Phiên bản 0.4.3 · Thế Anh TCE**
+**Ngày 25/12/2026 · Phiên bản 0.4.4 · Thế Anh TCE**
 
 Codex và OpenCode dùng chung tệp này. Khi chuyển công cụ, đọc mốc mới nhất và đối chiếu phiên bản trong `Cargo.toml`. Trước khi sửa, ghi phần đang làm để tránh hai bên cùng sửa một tệp. Khi xong, ghi kết quả và phần còn lại. Sổ được cập nhật thủ công, không sao chép nội dung trò chuyện.
 
@@ -11,7 +11,7 @@ Codex và OpenCode dùng chung tệp này. Khi chuyển công cụ, đọc mốc
 | Mã nguồn của dự án Craft Anything | Thư mục chứa [Cargo.toml](Cargo.toml), thường ở `%USERPROFILE%\Documents\Craft Anything\ps300b221up\app` |
 | Tệp chạy từ lối tắt **Thiết kế mẫu may** | `D:\PS300B-Rebuilt\ThietKeMauMay.exe` |
 | Gói mang sang máy khác | `D:\PS300B-Rebuilt\ThietKeMauMay.zip` |
-| Kết quả kiểm thử trên máy phát triển | `../checks/verification-043.log` và `../checks/verification-github-043.log` |
+| Kết quả kiểm thử trên máy phát triển | `../checks/join-044/tests.log` và `../checks/join-044/release-portable.log` |
 
 Đây là trình thiết kế mẫu độc lập. Thư mục `D:\ps300b` chứa phần mềm Brother PS-300B 2.66 của hãng, tách riêng với mã nguồn trên.
 
@@ -35,6 +35,14 @@ Mẫu cao 207,96 mm, vượt chiều cao khung mặc định 300 × 200 mm. Nế
 2. DXF dạng khối INSERT và vùng HATCH chưa được hỗ trợ. Cần mẫu có kết quả đối chiếu nếu bổ sung hai loại này.
 3. Xuất Brother EMB và SEW mới thử nghiệm phần hình học. Chưa xác nhận đầy đủ mã điều khiển, khả năng đọc lại bằng phần mềm hãng hoặc trên máy may thật. Phần ROM chỉ đọc thông tin. Chưa thử truyền dữ liệu tới thiết bị.
 4. Kiểm tra định dạng mã nguồn bằng `cargo fmt --check` còn báo khác biệt ở `src/formats.rs`. Chưa định dạng lại mã của OpenCode.
+
+## 25/12 · Codex · 0.4.4 · Nối 2 điểm
+
+- **Nối 2 điểm** nằm bên trái, trong trình đơn **Vẽ** và bảng **Biến đổi**. Nhấn **N**, chọn lần lượt hai đầu mút. Xem trước chiều dài, bấm chuột phải để chọn lại, **Esc** để thoát, **Ctrl+Z** để hoàn tác. Vẫn có thể dùng **Nối với đường gần nhất**.
+- Phần chọn đầu mút và ghép đường nằm ở `src/join.rs` và `src/workbench.rs`. Giao diện, phím tắt và trợ giúp nằm ở `src/main.rs`, `src/panels.rs` và `src/windows.rs`. Đã cập nhật phiên bản trong `Cargo.toml` và `Cargo.lock`.
+- Đã thêm 10 bài kiểm thử ở `src/join/tests.rs`. Cả 67 bài thường và 2 bài dùng dữ liệu cục bộ đều đạt. Thao tác mô phỏng trên giao diện nối đúng hai đầu miệng túi cách 28 mm, giữ nguyên khe đáy 8 mm. Đã kiểm tra hoàn tác, làm lại, lưu và mở lại.
+- Đã cập nhật hai tệp chạy và gói ZIP ở `D:\PS300B-Rebuilt`. Mở được [mẫu túi](docs/noi-2-diem.png) từ bản giải nén. Gói `ThietKeMauMay-0.4.4-Windows-x64.zip` có chương trình, mẫu thử tự tạo, hướng dẫn và các giấy phép. Bản cũ được giữ riêng trên máy. Không đưa mẫu cá nhân hay dữ liệu máy vào gói.
+- Mẫu ông già Noel có 89 đường đã kín. Muốn nối lại cần mở đường trên bản sao. Chưa thay đổi tệp gốc và chưa thử trên máy may thật.
 
 ## Lần làm việc tiếp theo
 

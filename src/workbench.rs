@@ -176,125 +176,88 @@ impl Editor {
 
         true
     }
-    /// Join the selected path to the nearest endpoint of another visible
-    /// path (same feed/sew category): both are oriented so the chosen
-    /// ends meet, then merged into a single entity. Stitch codes are
-    /// remapped; with a stitch plan and no codes the stitches are
-    /// regenerated along the joined outline.
     pub(super) fn connect_nearest(&mut self) {
-        fn ends(e: &crate::model::Entity) -> Option<(Point, Point)> {
-            let pts: &[Point] = if e.points.len() >= 2 {
-                &e.points
-            } else {
-                &e.stitches
-            };
-            if pts.len() >= 2 {
-                Some((pts[0], pts[pts.len() - 1]))
-            } else {
-                None
-            }
-        }
         let Some(i) = self.selected_index() else {
             self.status = "Hãy chọn một đường trước khi nối điểm.".into();
             return;
         };
-        let Some((sel_start, sel_end)) = ends(&self.doc.entities[i]) else {
-            self.status = "Đường đã chọn cần ít nhất hai điểm để nối.".into();
+        let Some(pair) = join::ends(&self.doc.entities[i]) else {
+            self.status = "Chọn một đường hở đang hiện để nối hai đầu mút.".into();
             return;
         };
-        let sel_feed = self.doc.entities[i].kind == "Feed";
-        let mut best: Option<(usize, bool, bool, f64)> = None;
-        for (j, e) in self.doc.entities.iter().enumerate() {
-            if j == i || !e.visible || (e.kind == "Feed") != sel_feed {
-                continue;
-            }
-            let Some((o_start, o_end)) = ends(e) else {
-                continue;
-            };
-            for (sel_is_start, sp) in [(true, sel_start), (false, sel_end)] {
-                for (other_is_start, op) in [(true, o_start), (false, o_end)] {
-                    let dist = sp.distance(op);
-                    if best.is_none_or(|(_, _, _, bd)| dist < bd) {
-                        best = Some((j, sel_is_start, other_is_start, dist));
-                    }
-                }
-            }
-        }
-        let Some((j, sel_is_start, other_is_start, dist)) = best else {
-            self.status = "Không có đường khác để nối điểm.".into();
-            return;
-        };
-        let mut sel = self.doc.entities[i].clone();
-        let mut other = self.doc.entities[j].clone();
-        if sel_is_start {
-            reverse_entity(&mut sel);
-        }
-        if !other_is_start {
-            reverse_entity(&mut other);
-        }
-        let merged_closed = sel.closed && other.closed;
-        let skip_pts = if sel
-            .points
-            .last()
-            .is_some_and(|l| other.points.first().is_some_and(|f| l.distance(*f) < 1e-9))
-        {
-            1
+        let best = self
+            .doc
+            .entities
+            .iter()
+            .filter_map(join::ends)
+            .flatten()
+            .filter(|end| end.id != pair[0].id && end.feed == pair[0].feed)
+            .flat_map(|b| pair.map(|a| (a, b, a.point.distance(b.point))))
+            .min_by(|a, b| a.2.total_cmp(&b.2));
+        if let Some((a, b, _)) = best {
+            self.join_paths(a, b);
         } else {
-            0
+            self.status =
+                "Không có đường hở cùng loại để nối. Hãy kiểm tra các đường đang hiện.".into();
+        }
+    }
+
+    /// Both the manual and automatic tools use the same atomic edit. Work on
+    /// copies until geometry, needle positions and control codes agree.
+    pub(super) fn join_paths(&mut self, first: join::Endpoint, second: join::Endpoint) {
+        let locate = |end: join::Endpoint| {
+            self.doc.entities.iter().position(|e| {
+                e.id == end.id && join::ends(e).is_some_and(|pair| pair.contains(&end))
+            })
         };
-        let mut merged_points = sel.points.clone();
-        merged_points.extend(other.points.iter().skip(skip_pts).copied());
-        let skip_st = if sel
+        let (Some(i), Some(j)) = (locate(first), locate(second)) else {
+            self.join_from = None;
+            self.status = "Đường đã thay đổi. Hãy chọn lại hai điểm.".into();
+            return;
+        };
+        if i == j || first.feed != second.feed {
+            return;
+        }
+        let mut left = self.doc.entities[i].clone();
+        let mut right = self.doc.entities[j].clone();
+        if first.start {
+            reverse_entity(&mut left);
+        }
+        if !second.start {
+            reverse_entity(&mut right);
+        }
+        let gap = left
             .stitches
             .last()
-            .is_some_and(|l| other.stitches.first().is_some_and(|f| l.distance(*f) < 1e-9))
-        {
-            1
-        } else {
-            0
-        };
-        let base = sel.stitches.len().saturating_sub(skip_st);
-        let mut merged_stitches = sel.stitches.clone();
-        merged_stitches.extend(other.stitches.iter().skip(skip_st).copied());
-        let mut merged_codes = sel.codes.clone();
-        for c in &other.codes {
-            if c.index >= skip_st {
-                merged_codes.push(super::StitchCode {
-                    index: base + c.index - skip_st,
-                    kind: c.kind.clone(),
-                    value: c.value,
-                });
+            .zip(right.stitches.first())
+            .map(|(a, b)| a.distance(*b));
+        let merged = match join::merge(left, right) {
+            Ok(e) => e,
+            Err(message) => {
+                self.error = Some(message);
+                return;
             }
+        };
+        let remaining: usize = self
+            .doc
+            .entities
+            .iter()
+            .filter(|e| e.id != first.id && e.id != second.id)
+            .map(|e| e.points.len() + e.stitches.len())
+            .sum();
+        if remaining + merged.points.len() + merged.stitches.len() > 5_000_000 {
+            self.error = Some("Bản vẽ sau khi nối vượt giới hạn 5 triệu điểm.".into());
+            return;
         }
-        let regenerated = if sel.plan.is_some() && merged_codes.is_empty() {
-            match sel.plan.clone().unwrap().generate(&merged_points, merged_closed) {
-                Ok(v) => Some(v),
-                Err(e) => {
-                    self.error = Some(e);
-                    return;
-                }
-            }
-        } else {
-            None
-        };
+        let long_step = gap.filter(|gap| merged.plan.is_none() && *gap > self.doc.limits[1] + 1e-8);
         self.remember();
-        let sel_id = sel.id;
-        sel.points = merged_points;
-        sel.closed = merged_closed;
-        sel.entry = None;
-        if let Some(v) = regenerated {
-            sel.stitches = v;
-        } else {
-            sel.stitches = merged_stitches;
-            sel.codes = merged_codes;
-            sel.plan = None;
-        }
-        sel.name = format!("{} + {}", sel.name, other.name);
-        self.doc.entities[i] = sel;
+        self.doc.entities[i] = merged;
         self.doc.entities.remove(j);
-        self.select(Some(sel_id));
-        self.sync_stitch();
-        self.status = if dist < 1e-9 {
+        self.select(Some(first.id));
+        let dist = first.point.distance(second.point);
+        self.status = if let Some(step) = long_step {
+            format!("Đã nối. Bước mũi {step:.2} mm vượt giới hạn. Bấm Kiểm tra hoặc Ctrl+Z để hoàn tác.")
+        } else if dist < 1e-9 {
             "Đã nối hai điểm trùng nhau thành một đường. Ctrl+Z để hoàn tác.".into()
         } else {
             format!("Đã nối hai điểm cách {dist:.2} mm thành một đường. Ctrl+Z để hoàn tác.")
@@ -317,8 +280,8 @@ impl Editor {
             self.status = "Đường cần ít nhất hai điểm để khép kín.".into();
             return;
         }
-        let regenerated = if cur.plan.is_some() && cur.codes.is_empty() {
-            match cur.plan.clone().unwrap().generate(&cur.points, true) {
+        let regenerated = if let Some(plan) = cur.plan.filter(|_| cur.codes.is_empty()) {
+            match plan.generate(&cur.points, true) {
                 Ok(v) => Some(v),
                 Err(e) => {
                     self.error = Some(e);
@@ -332,17 +295,32 @@ impl Editor {
         let e = &mut self.doc.entities[i];
         e.closed = true;
         e.entry = None;
+        if e.kind == "Feed"
+            && e.points.len() >= 2
+            && e.points[0].distance(*e.points.last().unwrap()) > 1e-9
+        {
+            // Feed moves are drawn and exported as explicit steps.
+            e.points.push(e.points[0]);
+        }
+        let mut long_step = None;
         if let Some(v) = regenerated {
             e.stitches = v;
         } else if !e.stitches.is_empty() {
             let first = e.stitches[0];
-            if e.stitches.last().unwrap().distance(first) > 1e-9 {
+            let gap = e.stitches.last().unwrap().distance(first);
+            if gap > self.doc.limits[1] + 1e-8 {
+                long_step = Some(gap);
+            }
+            if gap > 1e-9 {
                 e.stitches.push(first);
             }
         }
         self.sync_stitch();
-        self.status =
-            "Đã nối điểm đầu và điểm cuối thành đường khép kín. Ctrl+Z để hoàn tác.".into();
+        self.status = if let Some(step) = long_step {
+            format!("Đã khép đường. Bước mũi {step:.2} mm vượt giới hạn. Bấm Kiểm tra hoặc Ctrl+Z để hoàn tác.")
+        } else {
+            "Đã nối điểm đầu và điểm cuối thành đường khép kín. Ctrl+Z để hoàn tác.".into()
+        };
     }
     pub(super) fn place_in_frame(&mut self, selected_only: bool, shrink: bool) {
         let selected = self.selected;

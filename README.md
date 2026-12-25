@@ -1,6 +1,10 @@
 # Thiết kế mẫu may
 
-**Phiên bản 0.4.3 · Thế Anh TCE · Windows 64-bit**
+**Phiên bản 0.4.4 · Thế Anh TCE · Windows 64-bit**
+
+**[Tải bản 0.4.4 cho Windows 64-bit (.zip)](https://github.com/Theanh123-has/thiet-ke-mau-may/releases/download/v0.4.4/ThietKeMauMay-0.4.4-Windows-x64.zip)**
+
+Giải nén gói ZIP rồi mở `ThietKeMauMay.exe`. Bạn có thể dùng ngay mà không cần cài đặt. Gói tải về có hướng dẫn tiếng Việt và một mẫu túi để tập nối điểm. Chương trình chưa có chữ ký số.
 
 Mã nguồn được phát hành theo [giấy phép MIT](LICENSE). Bản quyền © 2026 Thế Anh TCE.
 
@@ -8,7 +12,20 @@ Mã nguồn được phát hành theo [giấy phép MIT](LICENSE). Bản quyền
 
 ![Mẫu hoa sáu cánh với 8 đường và 462 mũi trong trình thiết kế](docs/hoa-sau-canh.png)
 
-## Chạy trên Windows
+## Thử nối hai điểm trên bản vẽ
+
+1. Nhấn **Ctrl+O** và mở `Noi-2-diem.psdesign` trong thư mục đã giải nén.
+2. Bấm **Nối 2 điểm** bên trái hoặc nhấn **N**. Các đầu mút của đường hở sẽ hiện thành chấm tròn.
+3. Bấm chấm tròn bên trái ở miệng túi. Đưa chuột tới chấm bên phải để xem trước đoạn nối dài 28 mm, rồi bấm để nối hai nửa túi.
+4. Muốn khép đáy túi, bấm tiếp hai chấm tròn phía dưới. Bạn cũng có thể chọn hai đầu của bất kỳ đường hở nào để khép đường đó.
+
+![Nút Nối 2 điểm ở cột trái và bốn đầu mút trên mẫu túi](docs/noi-2-diem.png)
+
+**Chuột phải** để chọn lại điểm đầu, **Esc** để thoát và **Ctrl+Z** để hoàn tác. Lăn chuột để phóng to khi các chấm nằm sát nhau.
+
+Nếu đường đã khép kín, hãy lưu một bản sao, dùng **Chọn** rồi bỏ dấu **Khép kín đường** trong bảng thuộc tính nếu có. Đường chạy không chỉ nối được với đường chạy không. Với mũi thủ công, bấm **Kiểm tra** để phát hiện bước mũi quá dài trước khi xuất.
+
+## Tự biên dịch từ mã nguồn trên Windows
 
 1. Mở thư mục chứa `Cargo.toml`. Nếu máy chưa có Rust, chạy `.\build.cmd -Setup` một lần để tải bộ công cụ và biên dịch. Nếu đã có Rust, chạy `.\build.cmd`.
 2. Mở `open.cmd` hoặc chạy `.\target\release\ps300b-rebuilt.exe --demo` để xem mẫu hoa.
@@ -25,23 +42,21 @@ not patch or bypass the original program's authentication.
 
 ## Current build status (2026-12-25)
 
-- Release build works: `target\release\ps300b-rebuilt.exe` (v0.4.3).
-- 57 tests pass in the default suite. Two additional tests require local
-  fixtures. All 59 passed on the development workstation, including 99
+- The release executable is `target\release\ps300b-rebuilt.exe` (v0.4.4).
+- 67 tests pass in the default suite. Two additional tests require local
+  fixtures. All 69 passed on the development workstation, including 99
   machine profiles, five Brother EMB files, five valid SEW files, a SEW
   file correctly rejected for an invalid checksum, and a DXF with 89 splines.
-- Launched with `--demo`; the editor window opens directly (462 stitches
-  in the sample), with no key prompt.
+- Run `ThietKeMauMay.exe Noi-2-diem.psdesign --join` from the extracted
+  release folder to try the endpoint tool. Use `--demo` for the flower
+  sample with 462 stitches.
 
 ## Portable single-file executable
 
-Copy `ThietKeMauMay.exe` (built to `D:\PS300B-Rebuilt\` by the project
-owner, or `target\release\ps300b-rebuilt.exe` after a local build) to
-any Windows 10/11 64-bit machine and run it directly. It needs no
-installer, no Rust/Cargo, and no extra DLLs — only the Windows system
-libraries every Windows install already has. The executable is not
-code-signed, so Windows SmartScreen may warn on first run on a new
-machine ("More info → Run anyway").
+Extract the Windows x64 ZIP from [Releases](https://github.com/Theanh123-has/thiet-ke-mau-may/releases)
+and run `ThietKeMauMay.exe` on Windows 10 or 11. No installer or Rust
+toolchain is needed. The executable is unsigned. The ZIP includes the
+sample drawing, instructions, project license and third-party notices.
 
 ## Build the application
 

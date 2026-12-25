@@ -7,6 +7,7 @@ mod emb;
 mod emb_write;
 mod formats;
 mod industrial;
+mod join;
 mod machine;
 mod model;
 mod panels;
@@ -32,6 +33,7 @@ const INK: Color32 = Color32::from_rgb(35, 48, 65);
 #[derive(Clone, Copy, PartialEq)]
 enum Tool {
     Select,
+    Join,
     Line,
     Polyline,
     Rectangle,
@@ -48,6 +50,7 @@ impl Tool {
     fn label(self) -> &'static str {
         match self {
             Self::Select => "Chọn",
+            Self::Join => "Nối 2 điểm",
             Self::Line => "Đoạn thẳng",
             Self::Polyline => "Gấp khúc",
             Self::Rectangle => "Chữ nhật",
@@ -64,6 +67,7 @@ impl Tool {
     fn hint(self) -> &'static str {
         match self {
             Self::Select => "Bấm chọn đường hoặc mũi. Lăn chuột để phóng to, giữ nút giữa để kéo.",
+            Self::Join => "Bấm lần lượt hai đầu mút để nối. Chuột phải để chọn lại, Esc để thoát.",
             Self::Vertex => "Chọn đường rồi kéo một đỉnh hoặc sửa tọa độ trong bảng bên phải.",
             Self::Polyline | Self::Spline | Self::Stitch | Self::Feed => {
                 "Bấm để thêm điểm. Enter hoặc chuột phải để kết thúc. Esc để hủy."
@@ -111,6 +115,7 @@ struct Editor {
     selected_stitch: usize,
     scroll_to_stitch: bool,
     tool: Tool,
+    join_from: Option<join::Endpoint>,
     draft: Vec<Point>,
     zoom: f32,
     center: Point,
@@ -198,6 +203,7 @@ impl Editor {
             selected_stitch: 0,
             scroll_to_stitch: true,
             tool: Tool::Select,
+            join_from: None,
             draft: vec![],
             zoom: 3.0,
             center: Point::new(0., 0.),
@@ -270,6 +276,7 @@ impl Editor {
         self.doc != self.saved
     }
     fn remember(&mut self) {
+        self.join_from = None;
         self.playback.stop();
         self.undo.push(self.doc.clone());
         self.redo.clear();
@@ -287,12 +294,17 @@ impl Editor {
         }
     }
     fn set_tool(&mut self, t: Tool) {
+        if t == Tool::Join {
+            self.playback.stop();
+        }
+        self.join_from = None;
         self.tool = t;
         self.drag_vertex = None;
         self.status = t.hint().to_owned();
         self.draft.clear();
     }
     fn select(&mut self, id: Option<u64>) {
+        self.join_from = None;
         self.scroll_to_stitch = true;
         self.selected = id;
         self.vertex = 0;
@@ -554,22 +566,30 @@ impl Editor {
                 }
             }
             Action::Undo => {
+                self.join_from = None;
                 self.playback.stop();
                 self.draft.clear();
                 if let Some(d) = self.undo.pop() {
                     self.redo.push(self.doc.clone());
                     self.doc = d;
                     self.select(None);
+                    if self.tool == Tool::Join {
+                        self.status = "Đã hoàn tác. Chọn hai đầu mút để nối, Esc để thoát.".into();
+                    }
                     self.image_reload = true;
                 }
             }
             Action::Redo => {
+                self.join_from = None;
                 self.playback.stop();
                 self.draft.clear();
                 if let Some(d) = self.redo.pop() {
                     self.undo.push(self.doc.clone());
                     self.doc = d;
                     self.select(None);
+                    if self.tool == Tool::Join {
+                        self.status = "Đã làm lại. Chọn hai đầu mút để nối, Esc để thoát.".into();
+                    }
                     self.image_reload = true;
                 }
             }
@@ -1083,7 +1103,7 @@ impl Editor {
                                 );
                             }
                         }
-                        if self.show_stitches {
+                        if self.show_stitches && self.tool != Tool::Join {
                             if let Some(p) = e.stitches.get(self.selected_stitch) {
                                 let pos = self.screen(*p, rect);
                                 painter.circle_stroke(
@@ -1135,7 +1155,11 @@ impl Editor {
                     }
                 }
                 let raw_pointer = response.hover_pos().map(|p| self.world(p, rect));
-                let pointer = raw_pointer.map(|p| self.snapped(p));
+                let pointer = if self.tool == Tool::Join {
+                    raw_pointer
+                } else {
+                    raw_pointer.map(|p| self.snapped(p))
+                };
                 if !self.draft.is_empty() {
                     let mut pts = self.draft.clone();
                     if let Some(p) = pointer {
@@ -1181,21 +1205,25 @@ impl Editor {
                         Color32::from_gray(115),
                     );
                 }
-                painter.text(
-                    rect.left_top() + Vec2::new(17., 15.),
-                    Align2::LEFT_TOP,
-                    format!(
-                        "{}  ·  {}",
-                        self.tool.label(),
-                        if self.snap {
-                            "Bắt điểm"
-                        } else {
-                            "Tự do"
-                        }
-                    ),
-                    FontId::proportional(11.),
-                    Color32::from_gray(100),
-                );
+                if self.tool == Tool::Join {
+                    self.draw_join(&painter, rect, response.hover_pos());
+                } else {
+                    painter.text(
+                        rect.left_top() + Vec2::new(17., 15.),
+                        Align2::LEFT_TOP,
+                        format!(
+                            "{}  ·  {}",
+                            self.tool.label(),
+                            if self.snap {
+                                "Bắt điểm"
+                            } else {
+                                "Tự do"
+                            }
+                        ),
+                        FontId::proportional(11.),
+                        Color32::from_gray(100),
+                    );
+                }
                 painter.text(
                     rect.right_bottom() - Vec2::new(15., 14.),
                     Align2::RIGHT_BOTTOM,
@@ -1227,11 +1255,19 @@ impl Editor {
                     }
                 }
                 if response.clicked_by(PointerButton::Secondary) {
-                    self.finish_draft();
+                    if self.tool == Tool::Join {
+                        self.set_tool(Tool::Join);
+                    } else {
+                        self.finish_draft();
+                    }
                 }
             });
     }
     fn canvas_click(&mut self, p: Point, rect: Rect) {
+        if self.tool == Tool::Join {
+            self.join_click(self.screen(p, rect), rect);
+            return;
+        }
         if matches!(self.tool, Tool::Select | Tool::Vertex) {
             let pixel = self.screen(p, rect);
             let mut best = None;
@@ -1404,10 +1440,12 @@ impl Editor {
                 if i.key_pressed(Key::P) {
                     self.input_open = true;
                 }
+                if i.key_pressed(Key::N) && i.modifiers.is_none() {
+                    self.set_tool(Tool::Join);
+                }
                 if i.key_pressed(Key::Escape) {
                     self.playback.stop();
-                    self.draft.clear();
-                    self.tool = Tool::Select;
+                    self.set_tool(Tool::Select);
                 }
                 if i.key_pressed(Key::Enter) {
                     self.finish_draft();
@@ -1755,6 +1793,7 @@ fn main() -> eframe::Result<()> {
     let machine_view = args.iter().any(|a| a == "--machine");
     let review = args.iter().any(|a| a == "--review");
     let preview = args.iter().any(|a| a == "--play");
+    let join = args.iter().any(|a| a == "--join");
     let mut viewport = egui::ViewportBuilder::default()
         .with_inner_size(if compact {
             [1040., 680.]
@@ -1785,6 +1824,8 @@ fn main() -> eframe::Result<()> {
                     app.open_review();
                 } else if preview {
                     app.play();
+                } else if join {
+                    app.set_tool(Tool::Join);
                 }
             }
             Ok(Box::new(app))

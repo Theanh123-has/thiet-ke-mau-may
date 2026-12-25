@@ -5,19 +5,14 @@ pub(super) const TEAL: Color32 = Color32::from_rgb(4, 112, 107);
 pub(super) const MUTED: Color32 = Color32::from_rgb(81, 104, 124);
 const PALE: Color32 = Color32::from_rgb(221, 243, 238);
 const EDGE: Color32 = Color32::from_rgb(211, 222, 230);
-const TOOLS: [Tool; 12] = [
-    Tool::Select,
-    Tool::Vertex,
-    Tool::Line,
-    Tool::Polyline,
-    Tool::Rectangle,
-    Tool::Circle,
-    Tool::Ellipse,
-    Tool::Arc,
-    Tool::Spline,
-    Tool::Stitch,
-    Tool::Feed,
-    Tool::Measure,
+const TOOL_ROWS: &[&[Tool]] = &[
+    &[Tool::Select, Tool::Vertex],
+    &[Tool::Join],
+    &[Tool::Line, Tool::Polyline],
+    &[Tool::Rectangle, Tool::Circle],
+    &[Tool::Ellipse, Tool::Arc],
+    &[Tool::Spline, Tool::Stitch],
+    &[Tool::Feed, Tool::Measure],
 ];
 pub(super) fn kind_label(kind: &str) -> &str {
     match kind {
@@ -157,6 +152,21 @@ fn tool_button(ui: &mut Ui, tool: Tool, active: bool, width: f32) -> egui::Respo
         p.circle_filled(pos(x, y), 1.8, col);
     };
     match tool {
+        Tool::Join => {
+            line(&[(-8., 5.), (-5., 0.)]);
+            line(&[(-2., 0.), (2., 0.)]);
+            line(&[(5., 0.), (8., -5.)]);
+            for x in [-4., 4.] {
+                p.circle_stroke(pos(x, 0.), 2., stroke);
+            }
+            p.text(
+                r.right_center() - Vec2::new(10., 0.),
+                Align2::RIGHT_CENTER,
+                "N",
+                FontId::monospace(12.),
+                col,
+            );
+        }
         Tool::Select => line(&[
             (-5., -7.),
             (6., 0.),
@@ -348,8 +358,9 @@ impl Editor {
                 ui.checkbox(&mut self.show_sequence, "Bảng tọa độ");
             });
             ui.menu_button("Vẽ", |ui| {
-                for t in TOOLS {
-                    if ui.selectable_label(self.tool == t, t.label()).clicked() {
+                for &t in TOOL_ROWS.iter().copied().flatten() {
+                    let title = if t == Tool::Join { "Nối 2 điểm   N" } else { t.label() };
+                    if ui.selectable_label(self.tool == t, title).clicked() {
                         self.set_tool(t);
                         ui.close_menu();
                     }
@@ -764,9 +775,13 @@ impl Editor {
                         section(ui, "CÔNG CỤ VẼ");
                         ui.scope(|ui| {
                             ui.spacing_mut().item_spacing = Vec2::new(3., 2.);
-                            for tools in TOOLS.chunks(2) {
+                            for &tools in TOOL_ROWS {
                                 ui.horizontal(|ui| {
-                                    let width = (ui.available_width() - 3.) * 0.5;
+                                    let width = if tools.len() == 1 {
+                                        ui.available_width()
+                                    } else {
+                                        (ui.available_width() - 3.) * 0.5
+                                    };
                                     for &t in tools {
                                         if tool_button(ui, t, self.tool == t, width).clicked() {
                                             self.playback.stop();
@@ -966,7 +981,8 @@ impl Editor {
                         ui.horizontal(|ui|{if ui.button("Lật ngang").clicked(){self.transform_selected(3);}
 if ui.button("Lật dọc").clicked(){self.transform_selected(4);}});
                         if ui.button("Đảo đầu và cuối").clicked(){self.reverse();}
-                        if ui.button("Nối với đường gần nhất").clicked(){self.connect_nearest();}
+                        if ui.button("Nối 2 điểm   N").on_hover_text(Tool::Join.hint()).clicked(){self.set_tool(Tool::Join);}
+                        if ui.button("Nối với đường gần nhất").on_hover_text("Tự tìm cặp đầu mút gần nhất. Để tự chọn cả hai, nhấn N.").clicked(){self.connect_nearest();}
                         if ui.button("Khép đầu và cuối đường này").clicked(){self.close_self();}
                         if count>0{ui.separator();section(ui,"MÃ TẠI MŨI ĐANG CHỌN");
                             ui.horizontal(|ui|{egui::ComboBox::from_id_salt("code").selected_text(code_label(&self.code_kind)).show_ui(ui,|ui|{for kind in ["Stop","Trim","Color change","Tension","Speed"]{if ui.selectable_value(&mut self.code_kind,kind.into(),code_label(kind)).clicked(){self.code_value=0;}}});if matches!(self.code_kind.as_str(),"Tension"|"Speed"){ui.add(egui::DragValue::new(&mut self.code_value).range(0..=9999));}});

@@ -496,7 +496,7 @@ if ui.button("Đóng").clicked(){self.checked=None;}});
                 });
             self.input_open = open;
             if add {
-                if matches!(self.tool, Tool::Select | Tool::Vertex) {
+                if matches!(self.tool, Tool::Select | Tool::Vertex | Tool::Join) {
                     self.set_tool(Tool::Polyline);
                 }
                 let p = if self.input_relative {
@@ -525,7 +525,8 @@ if ui.button("Đóng").clicked(){self.checked=None;}});
         }
         if self.about {
             egui::Window::new("Sử dụng Thiết kế mẫu may").open(&mut self.about).default_width(470.).collapsible(false).show(ctx,|ui|{
-            ui.heading("Thiết kế mẫu may  ·  0.4.3");ui.label("Trình soạn mẫu may độc lập, dùng đơn vị mm và chiều Y dương hướng lên.");ui.label("Tác giả: Thế Anh TCE");ui.separator();
+            ui.heading(concat!("Thiết kế mẫu may  ·  ", env!("CARGO_PKG_VERSION")));ui.label("Trình soạn mẫu may độc lập, dùng đơn vị mm và chiều Y dương hướng lên.");ui.label("Tác giả: Thế Anh TCE");ui.separator();
+            ui.label("Nhấn N hoặc chọn Nối 2 điểm. Bấm hai đầu mút của hai đường để ghép, hoặc hai đầu của cùng một đường để khép. Chuột phải để chọn lại, Esc để thoát.");
             ui.label("Chọn công cụ rồi bấm trên lưới hoặc bấm P để nhập tọa độ. Enter hay chuột phải để xong đường. Esc để hủy. Lăn chuột để phóng to, giữ nút giữa để kéo. Bấm F để vừa mẫu, Space để chạy chậm.");
             ui.label("Ctrl+N, O, S để tạo, mở và lưu. Ctrl+Z, Y để hoàn tác và làm lại. Ctrl+C, X, V để sao chép, cắt và dán trong ứng dụng. Ctrl+M để đặt khung.");ui.separator();
             ui.label("Lưu .psdesign để giữ đường, mũi, mã và ảnh. Mở DXF, DST, DSB, DSZ. Xem ảnh tham chiếu Wilcom EMB. Xem và chép hình học SEW công nghiệp hoặc một số mẫu Brother EMB. Đọc thông tin tệp ROM .bin/.rom.");
