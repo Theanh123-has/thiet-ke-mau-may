@@ -2,6 +2,8 @@
 
 **Phiên bản 0.4.3 · Thế Anh TCE · Windows 64-bit**
 
+Mã nguồn được phát hành theo [giấy phép MIT](LICENSE). Bản quyền © 2026 Thế Anh TCE.
+
 Ứng dụng tiếng Việt để vẽ mẫu, sắp xếp đường may, tạo mũi và mô phỏng trước khi xuất tệp. Lưu bản thiết kế gốc dưới dạng `.psdesign` để tiếp tục chỉnh sửa.
 
 ![Mẫu hoa sáu cánh với 8 đường và 462 mũi trong trình thiết kế](docs/hoa-sau-canh.png)

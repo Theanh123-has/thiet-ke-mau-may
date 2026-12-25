@@ -23,6 +23,7 @@ Codex và OpenCode dùng chung tệp này. Khi chuyển công cụ, đọc mốc
 - **Đối chiếu gói phát hành** — Tệp chạy trong ZIP khớp từng byte với `ThietKeMauMay.exe` trên ổ D và bản trong `target\release`. Không thay thế các tệp phát hành hoặc lối tắt.
 - **25/12 · Chạy thử từ ổ D** — [Mẫu hoa sáu cánh](docs/hoa-sau-canh.png) hiển thị 8 đường và 462 mũi. Mô phỏng đã chạy đến mũi thứ 5 ở thời điểm chụp. Mẫu ông già Noel có 89 đường và chưa tạo mũi. Hai ảnh kiểm tra nằm trên máy ở `../checks/studio-043-play.png` và `../checks/studio-043-dxf.png`. Tệp DXF gốc giữ nguyên.
 - **25/12 · Codex · chuẩn bị kho Git** — Mã nguồn, biểu tượng, hướng dẫn và sổ này nằm ở nhánh `main`. Đã bỏ tên tài khoản Windows cố định khỏi hai bài kiểm thử dùng tệp mẫu và chạy lại đủ 59 bài thành công. Tệp mẫu cá nhân, bộ cài, dữ liệu máy và thư mục phân tích được giữ riêng.
+- **25/12 · Codex · mã nguồn mở 0.4.3** — [Kho GitHub](https://github.com/Theanh123-has/thiet-ke-mau-may) đã công khai. Thay tệp trống bằng [giấy phép MIT](LICENSE) của Thế Anh TCE, thêm liên kết trong `README.md` và khai báo giấy phép trong `Cargo.toml`. Cả 59 bài kiểm thử đều đạt. Lần sau, đối chiếu nhánh `main` trên GitHub trước khi chỉnh sửa.
 
 ## Lưu ý khi làm tiếp mẫu ông già Noel
 

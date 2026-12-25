@@ -2,6 +2,7 @@
 name = "ps300b-rebuilt"
 version = "0.4.3"
 edition = "2021"
+license = "MIT"
 description = "Thiết kế mẫu may — trình soạn mẫu may của Thế Anh TCE"
 publish = false
 
